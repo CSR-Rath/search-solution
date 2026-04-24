@@ -6,19 +6,42 @@
 //
 
 import SwiftUI
+import Combine
 
 struct ContentView: View {
-    var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
-    }
+    
+    @StateObject var vm = SearchViewModel()
+     
+     var body: some View {
+
+         TextField("Search...", text: $vm.searchText)
+             .textFieldStyle(RoundedBorderTextFieldStyle())
+             .padding()
+     }
 }
 
 #Preview {
     ContentView()
+}
+
+final class SearchViewModel: ObservableObject {
+    
+    @Published var searchText: String = ""
+    
+    private var cancellables = Set<AnyCancellable>()
+    
+    init() {
+        $searchText
+            .debounce(for: .milliseconds(500), scheduler: RunLoop.main)
+            .removeDuplicates()
+            .sink { [weak self] text in
+                self?.fetchAPI(query: text)
+            }
+            .store(in: &cancellables)
+    }
+    
+    
+    func fetchAPI(query: String) {
+        print("🔥 API CALL:", query)
+    }
 }
